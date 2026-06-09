@@ -1,0 +1,98 @@
+#include <iostream>
+#include <fstream>
+#include <cstring>
+#include <vector>
+
+using namespace std;
+
+struct Student {
+    int id;
+    char name[50];
+    float gpa;
+};
+
+const char* FILENAME = "students.dat";
+
+void addStudent() {
+    Student s;
+    cout << "Enter ID: "; cin >> s.id;
+    cout << "Enter Name: "; cin.ignore(); cin.getline(s.name, 50);
+    cout << "Enter GPA: "; cin >> s.gpa;
+
+    ofstream outFile(FILENAME, ios::binary | ios::app);
+    outFile.write(reinterpret_cast<char*>(&s), sizeof(Student));
+    outFile.close();
+    cout << "Student added successfully!\n";
+}
+
+void displayStudents() {
+    ifstream inFile(FILENAME, ios::binary);
+    if (!inFile) { cout << "No records found!\n"; return; }
+    
+    Student s;
+    cout << "\n--- Student Records ---\n";
+    while (inFile.read(reinterpret_cast<char*>(&s), sizeof(Student))) {
+        cout << "ID: " << s.id << " | Name: " << s.name << " | GPA: " << s.gpa << endl;
+    }
+    inFile.close();
+}
+
+void updateStudent() {
+    int searchId;
+    cout << "Enter Student ID to update: "; cin >> searchId;
+    
+    fstream file(FILENAME, ios::binary | ios::in | ios::out);
+    Student s;
+    bool found = false;
+    
+    while (file.read(reinterpret_cast<char*>(&s), sizeof(Student))) {
+        if (s.id == searchId) {
+            cout << "Enter new Name: "; cin.ignore(); cin.getline(s.name, 50);
+            cout << "Enter new GPA: "; cin >> s.gpa;
+            file.seekp(-static_cast<int>(sizeof(Student)), ios::cur);
+            file.write(reinterpret_cast<char*>(&s), sizeof(Student));
+            found = true;
+            break;
+        }
+    }
+    file.close();
+    if (found) cout << "Updated successfully!\n";
+    else cout << "Student not found.\n";
+}
+
+void deleteStudent() {
+    int searchId;
+    cout << "Enter Student ID to delete: "; cin >> searchId;
+    
+    ifstream inFile(FILENAME, ios::binary);
+    ofstream outFile("temp.dat", ios::binary);
+    Student s;
+    bool found = false;
+    
+    while (inFile.read(reinterpret_cast<char*>(&s), sizeof(Student))) {
+        if (s.id != searchId) outFile.write(reinterpret_cast<char*>(&s), sizeof(Student));
+        else found = true;
+    }
+    inFile.close();
+    outFile.close();
+    remove(FILENAME);
+    rename("temp.dat", FILENAME);
+    
+    if (found) cout << "Deleted successfully!\n";
+    else cout << "Student not found.\n";
+}
+
+int main() {
+    int choice;
+    do {
+        cout << "\n1. Add | 2. Display | 3. Update | 4. Delete | 5. Exit\nChoice: ";
+        cin >> choice;
+        switch(choice) {
+            case 1: addStudent(); break;
+            case 2: displayStudents(); break;
+            case 3: updateStudent(); break;
+            case 4: deleteStudent(); break;
+        }
+    } while(choice != 5);
+    return 0;
+}
